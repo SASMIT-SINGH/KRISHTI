@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Crop Disease Advisor</title>
+  <style>
+    :root {
+      --bg: #f3f7f2;
+      --surface: #ffffff;
+      --primary: #1f6f43;
+      --primary-dark: #175433;
+      --user-bubble: #1f6f43;
+      --bot-bubble: #eef3ee;
+      --text: #1b241d;
+      --muted: #5a6b5d;
+      --border: #d5e0d6;
+      --danger: #b42318;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 720px;
+      margin: 0 auto;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+
+    header {
+      padding: 14px 16px;
+      background: var(--primary);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+
+    header p {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      opacity: 0.9;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      white-space: nowrap;
+    }
+
+    .chat-log {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .bubble-row {
+      display: flex;
+      flex-direction: column;
+      max-width: 85%;
+    }
+
+    .bubble-row.user {
+      align-self: flex-end;
+      align-items: flex-end;
+    }
+
+    .bubble-row.assistant {
+      align-self: flex-start;
+      align-items: flex-start;
+    }
+
+    .bubble {
+      padding: 10px 13px;
+      border-radius: 14px;
+      font-size: 0.94rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .bubble-row.user .bubble {
+      background: var(--user-bubble);
+      color: #ffffff;
+      border-bottom-right-radius: 4px;
+    }
+
+    .bubble-row.assistant .bubble {
+      background: var(--bot-bubble);
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+
+    .bubble-row.error .bubble {
+      background: #fef3f2;
+      color: var(--danger);
+      border: 1px solid #fecdca;
+    }
+
+    .bubble img.sent-thumb {
+      display: block;
+      max-width: 180px;
+      max-height: 180px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      object-fit: cover;
+    }
+
+    .typing {
+      font-size: 0.84rem;
+      color: var(--muted);
+      padding: 4px 8px;
+      display: none;
+    }
+
+    .typing.visible {
+      display: block;
+    }
+
+    .preview-bar {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      border-top: 1px solid var(--border);
+      background: #f9fbf9;
+      flex-shrink: 0;
+    }
+
+    .preview-bar.visible {
+      display: flex;
+    }
+
+    .preview-bar img {
+      width: 52px;
+      height: 52px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+
+    .preview-info {
+      flex: 1;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .remove-btn {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .composer {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+
+    .photo-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #f7faf7;
+      color: var(--primary);
+      font-size: 1.25rem;
+      cursor: pointer;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .photo-label input {
+      display: none;
+    }
+
+    textarea {
+      flex: 1;
+      resize: none;
+      min-height: 42px;
+      max-height: 120px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      line-height: 1.35;
+      outline: none;
+    }
+
+    textarea:focus {
+      border-color: var(--primary);
+    }
+
+    button.send-btn {
+      height: 42px;
+      padding: 0 16px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    button.send-btn:hover:not(:disabled) {
+      background: var(--primary-dark);
+    }
+
+    button.send-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>Crop Disease Advisor</h1>
+        <p>Multilingual crop health &amp; leaf photo support</p>
+      </div>
+      <span class="badge">Offline Ready</span>
+    </header>
+
+    <main id="chatLog" class="chat-log" aria-live="polite">
+      <div class="bubble-row assistant">
+        <div class="bubble">Namaste! Describe your crop symptoms in your language or attach a clear leaf photo for guidance.</div>
+      </div>
+    </main>
+
+    <div id="typingIndicator" class="typing">Analyzing crop query...</div>
+
+    <div id="previewBar" class="preview-bar">
+      <img id="previewImg" alt="Selected leaf preview" />
+      <div id="previewInfo" class="preview-info">Leaf photo ready (resized for fast upload)</div>
+      <button type="button" id="removeImageBtn" class="remove-btn">Remove</button>
+    </div>
+
+    <form id="chatForm" class="composer">
+      <label class="photo-label" title="Take or upload crop leaf photo">
+        &#128247;
+        <input id="imageInput" type="file" accept="image/*" capture="environment" />
+      </label>
+      <textarea
+        id="messageInput"
+        rows="1"
+        maxlength="1000"
+        placeholder="Ask about leaf spots, yellowing, blight..."
+      ></textarea>
+      <button id="sendBtn" class="send-btn" type="submit">Send</button>
+    </form>
+  </div>
+
+  <script>
+    (function () {
+      const chatLog = document.getElementById("chatLog");
+      const chatForm = document.getElementById("chatForm");
+      const messageInput = document.getElementById("messageInput");
+      const imageInput = document.getElementById("imageInput");
+      const previewBar = document.getElementById("previewBar");
+      const previewImg = document.getElementById("previewImg");
+      const previewInfo = document.getElementById("previewInfo");
+      const removeImageBtn = document.getElementById("removeImageBtn");
+      const sendBtn = document.getElementById("sendBtn");
+      const typingIndicator = document.getElementById("typingIndicator");
+
+      const userId = "web-" + Math.random().toString(36).slice(2, 10);
+      const history = [];
+      let pendingImageBase64 = null;
+      let pendingDataUrl = null;
+      let isBusy = false;
+
+      function scrollToBottom() {
+        chatLog.scrollTop = chatLog.scrollHeight;
+      }
+
+      function appendMessage(role, text, imageDataUrl, isError) {
+        const row = document.createElement("div");
+        row.className = "bubble-row " + role + (isError ? " error" : "");
+
+        const bubble = document.createElement("div");
+        bubble.className = "bubble";
+
+        if (imageDataUrl) {
+          const img = document.createElement("img");
+          img.src = imageDataUrl;
+          img.alt = "Uploaded leaf";
+          img.className = "sent-thumb";
+          bubble.appendChild(img);
+        }
+
+        const span = document.createElement("span");
+        span.textContent = text;
+        bubble.appendChild(span);
+
+        row.appendChild(bubble);
+        chatLog.appendChild(row);
+        scrollToBottom();
+      }
+
+      function clearSelectedImage() {
+        pendingImageBase64 = null;
+        pendingDataUrl = null;
+        imageInput.value = "";
+        previewImg.removeAttribute("src");
+        previewBar.classList.remove("visible");
+      }
+
+      function resizeImageToJpeg(file) {
+        return new Promise(function (resolve, reject) {
+          const reader = new FileReader();
+          reader.onerror = function () {
+            reject(new Error("Could not read image file."));
+          };
+          reader.onload = function (evt) {
+            const img = new Image();
+            img.onerror = function () {
+              reject(new Error("Invalid image file."));
+            };
+            img.onload = function () {
+              const maxWidth = 512;
+              let targetWidth = img.width;
+              let targetHeight = img.height;
+
+              if (targetWidth > maxWidth) {
+                const scale = maxWidth / targetWidth;
+                targetWidth = maxWidth;
+                targetHeight = Math.max(1, Math.round(img.height * scale));
+              }
+
+              const canvas = document.createElement("canvas");
+              canvas.width = targetWidth;
+              canvas.height = targetHeight;
+
+              const ctx = canvas.getContext("2d");
+              ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+
+              const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+              const base64 = dataUrl.split(",")[1];
+              resolve({ dataUrl: dataUrl, base64: base64, width: targetWidth, height: targetHeight });
+            };
+            img.src = evt.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      imageInput.addEventListener("change", async function () {
+        const file = imageInput.files && imageInput.files[0];
+        if (!file) return;
+        try {
+          const resized = await resizeImageToJpeg(file);
+          pendingImageBase64 = resized.base64;
+          pendingDataUrl = resized.dataUrl;
+          previewImg.src = resized.dataUrl;
+          const approxKb = Math.max(1, Math.round((resized.base64.length * 3) / 4 / 1024));
+          previewInfo.textContent = "Leaf photo (" + resized.width + "x" + resized.height + ", ~" + approxKb + " KB)";
+          previewBar.classList.add("visible");
+        } catch (err) {
+          clearSelectedImage();
+          appendMessage("assistant", err.message || "Failed to process image.", null, true);
+        }
+      });
+
+      removeImageBtn.addEventListener("click", clearSelectedImage);
+
+      messageInput.addEventListener("input", function () {
+        messageInput.style.height = "auto";
+        messageInput.style.height = Math.min(messageInput.scrollHeight, 120) + "px";
+      });
+
+      messageInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          chatForm.requestSubmit();
+        }
+      });
+
+      chatForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
+        if (isBusy) return;
+
+        const text = messageInput.value.trim();
+        if (!text) {
+          appendMessage("assistant", "Please enter a message describing your crop question.", null, true);
+          return;
+        }
+        if (text.length > 1000) {
+          appendMessage("assistant", "Message must be 1000 characters or fewer.", null, true);
+          return;
+        }
+
+        const attachedBase64 = pendingImageBase64;
+        const attachedDataUrl = pendingDataUrl;
+
+        appendMessage("user", text, attachedDataUrl, false);
+        messageInput.value = "";
+        messageInput.style.height = "auto";
+        clearSelectedImage();
+
+        isBusy = true;
+        sendBtn.disabled = true;
+        typingIndicator.classList.add("visible");
+
+        try {
+          const response = await fetch("/predict", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              user_id: userId,
+              message: text,
+              history: history.slice(-8),
+              image_base64: attachedBase64
+            })
+          });
+
+          let data = {};
+          try {
+            data = await response.json();
+          } catch (_) {
+            data = {};
+          }
+
+          if (!response.ok) {
+            appendMessage("assistant", data.error || "Request failed (" + response.status + ").", null, true);
+            return;
+          }
+
+          const reply = data.reply || "No reply returned.";
+          history.push({ role: "user", content: text });
+          history.push({ role: "assistant", content: reply });
+          appendMessage("assistant", reply, null, false);
+        } catch (_) {
+          appendMessage("assistant", "Network error while contacting advisory server.", null, true);
+        } finally {
+          isBusy = false;
+          sendBtn.disabled = false;
+          typingIndicator.classList.remove("visible");
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

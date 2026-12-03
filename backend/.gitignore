@@ -1,0 +1,8 @@
+backend/plant_vision_model/
+backend/ollama_model/
+*.gguf
+*.bin
+*.safetensors
+.venv/
+__pycache__/
+.env
